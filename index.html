@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calcar">
+<meta name="theme-color" content="#161616">
+<title>Calcar y Valores</title>
+<meta name="claude:search" content="App para pintores que une dos herramientas: Calcar (cámara de fondo con una imagen semitransparente encima que se mueve, escala, rota, refleja y bloquea para calcar un dibujo sobre papel) y Valores (estudio tonal que reduce una foto a pocos niveles de luminosidad L* de CIELAB con cortes ajustables sobre un histograma). Se puede calcar la propia imagen de valores.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#161616;--card:#222;--line:#333;--ink:#f2f2f0;--mute:#9a9a96;--acc:#3d6bff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+
+/* Pestañas */
+#tabs{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#000a;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(300px,calc(100vw - 32px))}
+#tabs button{min-height:40px;border-radius:10px;background:none;font-weight:600;color:#bbb}
+#tabs button[aria-selected=true]{background:var(--ink);color:#111}
+body.locked #tabs{display:none}
+
+/* ---------- CALCAR ---------- */
+#tabC{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ov{position:absolute;left:0;top:0;transform-origin:0 0;opacity:.5;pointer-events:none;image-rendering:auto}
+#camMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:90px 28px 200px;color:#ccc;font-size:15px;pointer-events:none}
+#cbar{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c 30%);display:flex;flex-direction:column;gap:10px}
+body.locked #cbar{display:none}
+.oprow{display:flex;align-items:center;gap:12px;font-size:14px;color:#ddd}
+.oprow input{flex:1;accent-color:var(--ink);height:32px}
+.oprow output{width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.srcsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:11px;background:#ffffff1a}
+.srcsw button{min-height:34px;border-radius:8px;background:none;font-size:14px;font-weight:500;color:#bbb}
+.srcsw button[aria-pressed=true]{background:#ffffff30;color:#fff}
+.cbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cbtns button{min-height:50px;border-radius:13px;background:#ffffff22;font-size:14px;font-weight:600;color:#fff}
+.cbtns .pri{background:var(--acc)}
+#unlock{position:absolute;z-index:6;top:calc(16px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));width:60px;height:60px;border-radius:50%;background:#0008;font-size:24px;opacity:.6;display:none}
+body.locked #unlock{display:block}
+#ring{position:absolute;inset:-4px;border-radius:50%;border:3px solid #fff;clip-path:inset(0 0 100% 0);pointer-events:none}
+#unlock.hold #ring{clip-path:inset(0 0 0 0);transition:clip-path .8s linear}
+
+/* ---------- VALORES ---------- */
+#tabV main{max-width:720px;margin:0 auto;padding:calc(70px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+header h1{font:400 40px/1.05 "Instrument Serif",Georgia,serif;margin:0}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+#stage{position:relative;background:#0e0e0e;border-radius:18px;overflow:hidden;min-height:44vh;display:grid;place-items:center}
+#view{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+#ph{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--mute);text-align:center;padding:30px;background:none;width:100%;height:100%;min-height:44vh;justify-content:center}
+#ph svg{opacity:.7}
+#busy{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);background:#000c;padding:8px 16px;border-radius:99px;font-size:14px;display:none}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--card);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:40px;border-radius:9px;background:none;font-weight:500;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#111}
+.card{background:var(--card);border-radius:16px;padding:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row h2{font-size:15px;font-weight:600;margin:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;background:#2e2e2e;font-size:22px;line-height:1}
+.step output{width:28px;text-align:center;font-weight:600;font-size:18px}
+#cuts{display:block;width:100%;height:120px;margin-top:12px;touch-action:none;border-radius:10px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+#sw{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:12px}
+#sw div{border-radius:8px;height:48px;display:flex;align-items:flex-end;padding:4px 6px;font-size:12px;font-weight:500}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acts button{min-height:50px;border-radius:14px;background:#2e2e2e;font-weight:600}
+.acts .pri{grid-column:1/-1;background:var(--acc);color:#fff}
+.acts .wide{grid-column:1/-1}
+
+#toast{position:fixed;z-index:10;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f2f2f0;color:#111;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#sheet{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));z-index:9}
+#sheet img{max-width:100%;max-height:72vh;border-radius:8px;-webkit-touch-callout:default}
+#sheet p{margin:0;color:#ddd;text-align:center;font-size:15px}
+#sheet button{min-height:46px;padding:0 26px;border-radius:12px;background:#f2f2f0;color:#111;font-weight:600}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+</style>
+</head>
+<body>
+
+<nav id="tabs" role="tablist" aria-label="Herramienta">
+ <button role="tab" data-t="C" aria-selected="true">Calcar</button>
+ <button role="tab" data-t="V" aria-selected="false">Valores</button>
+</nav>
+
+<!-- CALCAR -->
+<section id="tabC" role="tabpanel" aria-label="Calcar">
+ <video id="cam" autoplay playsinline muted></video>
+ <div id="camMsg">Toca <b>&nbsp;Imagen&nbsp;</b> para elegir el dibujo a calcar</div>
+ <canvas id="ov"></canvas>
+ <button id="unlock" aria-label="Mantén pulsado para desbloquear">🔒<span id="ring"></span></button>
+ <div id="cbar">
+  <div class="srcsw" role="group" aria-label="Imagen a calcar">
+   <button data-s="0" aria-pressed="true">Original</button>
+   <button data-s="1" aria-pressed="false">Valores</button>
+  </div>
+  <div class="oprow"><span>Opacidad</span><input id="op" type="range" min="5" max="100" value="50"><output id="opv">50%</output></div>
+  <div class="cbtns">
+   <button class="pri" id="cpick">Imagen</button>
+   <button id="flip">Espejo</button>
+   <button id="fit">Centrar</button>
+   <button id="lock">Bloquear</button>
+  </div>
+ </div>
+</section>
+
+<!-- VALORES -->
+<section id="tabV" role="tabpanel" aria-label="Valores" hidden>
+<main>
+<header><h1>Valores</h1><p>Estudio tonal · luminosidad L* (CIELAB)</p></header>
+<div id="stage">
+ <button id="ph" type="button"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 8"/></svg><span>Toca aquí o en <b>Elegir foto</b><br>para empezar</span></button>
+ <canvas id="view" hidden></canvas>
+</div>
+<div class="seg" role="group" aria-label="Vista">
+ <button data-m="0" aria-pressed="false">Original</button>
+ <button data-m="1" aria-pressed="true">Valores</button>
+</div>
+<section class="card" id="lvcard">
+ <div class="row"><h2>Niveles de valor</h2>
+  <div class="step"><button id="minus" aria-label="Menos niveles">−</button><output id="lv">5</output><button id="plus" aria-label="Más niveles">+</button></div>
+ </div>
+ <canvas id="cuts"></canvas>
+ <p class="hint">Arrastra un corte, o la barra para moverlos todos</p>
+ <div id="sw"></div>
+</section>
+<div class="acts">
+ <button class="pri" id="pick">Elegir foto</button>
+ <button id="save">Guardar</button>
+ <button id="reset">Reiniciar</button>
+ <button class="wide" id="toCalc">Calcar estos valores</button>
+</div>
+</main>
+</section>
+
+<input type="file" id="file" accept="image/*">
+<div id="busy">Espera un momento…</div>
+<div id="toast"></div>
+<div id="sheet"><img id="out" alt="Imagen de valores"><p>Mantén pulsada la imagen y elige <b>Guardar en Fotos</b> o <b>Compartir</b></p><button id="close">Cerrar</button></div>
+
+<script>
+{
+const MAX_SIDE=1600,MIN_LV=2,MAX_LV=9,MIN_GAP=2;
+const $=id=>document.getElementById(id);
+const view=$('view'),vctx=view.getContext('2d'),cb=$('cuts'),cctx=cb.getContext('2d');
+const ov=$('ov'),octx=ov.getContext('2d'),cam=$('cam');
+let W=0,H=0,src=null,L=null,hist=new Float32Array(101),levels=5,cuts=[],mode=1,bands=null;
+let tab='C',ovSrc=0,ovDirty=true;
+
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2200)}
+
+/* ===== Color: sRGB <-> L* ===== */
+const lin=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;lin[i]=c<=.04045?c/12.92:((c+.055)/1.055)**2.4}
+const lstar=Y=>Y>216/24389?116*Math.cbrt(Y)-16:Y*24389/27;
+function grayForL(l){const Y=l>8?((l+16)/116)**3:l*27/24389;const c=Y<=.0031308?12.92*Y:1.055*Y**(1/2.4)-.055;return Math.round(Math.max(0,Math.min(1,c))*255)}
+function defCuts(){cuts=[];for(let i=1;i<levels;i++)cuts.push(Math.round(100*i/levels))}
+
+/* ===== Carga de imagen (compartida por las dos pestañas) ===== */
+async function load(file){
+ $('busy').style.display='block';
+ try{
+  let bmp;
+  try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)})}
+  const w0=bmp.width,h0=bmp.height,s=Math.min(1,MAX_SIDE/Math.max(w0,h0));
+  W=Math.round(w0*s);H=Math.round(h0*s);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(bmp,0,0,W,H);
+  src=x.getImageData(0,0,W,H);
+  const d=src.data,n=W*H;L=new Uint8Array(n);hist=new Float32Array(101);
+  for(let i=0,p=0;i<n;i++,p+=4){const Y=.2126*lin[d[p]]+.7152*lin[d[p+1]]+.0722*lin[d[p+2]];const l=Math.round(lstar(Y));L[i]=l;if(d[p+3]>8)hist[l]++}
+  view.width=W;view.height=H;view.hidden=false;$('ph').style.display='none';
+  ov.width=W;ov.height=H;$('camMsg').hidden=true;ovDirty=true;
+  render();fit();
+ }catch(e){toast('No se pudo abrir la imagen')}
+ $('busy').style.display='none';
+}
+
+/* ===== VALORES ===== */
+function bandOf(l){let b=0;while(b<cuts.length&&l>=cuts[b])b++;return b}
+function computeBands(){
+ const lut=new Uint8Array(101);for(let l=0;l<=100;l++)lut[l]=bandOf(l);
+ const n=levels,cnt=new Float64Array(n);let tot=0;
+ if(L){const d=src.data;for(let i=0;i<L.length;i++)if(d[i*4+3]>8){cnt[lut[L[i]]]++;tot++}}
+ bands={lut,gray:[],pct:[]};
+ for(let b=0;b<n;b++){bands.gray.push(n<2?0:grayForL(100*b/(n-1)));bands.pct.push(tot?Math.round(100*cnt[b]/tot):0)}
+}
+function paint(ctx,m){
+ if(!src)return;
+ if(m===0){ctx.putImageData(src,0,0);return}
+ const out=ctx.createImageData(W,H),o=out.data,d=src.data,{lut,gray}=bands;
+ for(let i=0,p=0;i<L.length;i++,p+=4){const g=gray[lut[L[i]]];o[p]=o[p+1]=o[p+2]=g;o[p+3]=d[p+3]}
+ ctx.putImageData(out,0,0);
+}
+let raf=0;
+function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;computeBands();ovDirty=true;
+ if(tab==='V'){paint(vctx,mode);drawCuts();drawSw()}else drawOverlay()})}
+
+function drawCuts(){
+ const dpr=devicePixelRatio||1,w=cb.clientWidth,h=cb.clientHeight;if(!w)return;
+ if(cb.width!==Math.round(w*dpr)){cb.width=Math.round(w*dpr);cb.height=Math.round(h*dpr)}
+ const c=cctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ const bar=26,top=h-bar,X=l=>l/100*w,edges=[0,...cuts,100];
+ for(let b=0;b<levels;b++){const g=bands.gray[b];c.fillStyle=`rgb(${g},${g},${g})`;c.fillRect(X(edges[b]),top,X(edges[b+1])-X(edges[b])+.5,bar)}
+ let m=0;for(const v of hist)m=Math.max(m,v);
+ if(m){c.fillStyle='#ffffff40';const hh=top-14,bw=w/101;
+  for(let l=0;l<=100;l++){const v=Math.sqrt(hist[l]/m)*hh;c.fillRect(l*bw,top-4-v,Math.max(1,bw-1),v)}}
+ cuts.forEach((v,i)=>{const x=X(v);c.strokeStyle=i===drag?'#3d6bff':'#f2f2f0';c.lineWidth=2;c.beginPath();c.moveTo(x,4);c.lineTo(x,h);c.stroke();
+  c.fillStyle=c.strokeStyle;c.beginPath();c.arc(x,top+bar/2,9,0,7);c.fill();
+  c.fillStyle='#111';c.font='600 9px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(v,x,top+bar/2+.5)});
+}
+function drawSw(){$('sw').innerHTML=bands.gray.map((g,b)=>`<div style="background:rgb(${g},${g},${g});color:${g>128?'#111':'#eee'}">${src?bands.pct[b]+'%':''}</div>`).join('')}
+
+let drag=-1,lastX=0;
+const lAt=e=>{const r=cb.getBoundingClientRect();return (e.clientX-r.left)/r.width*100};
+cb.addEventListener('pointerdown',e=>{
+ const l=lAt(e),r=cb.getBoundingClientRect(),tol=22/r.width*100;let best=-1,bd=1e9;
+ cuts.forEach((v,i)=>{const dd=Math.abs(v-l);if(dd<bd){bd=dd;best=i}});
+ drag=bd<=tol?best:-2;lastX=l;cb.setPointerCapture(e.pointerId);render();
+});
+cb.addEventListener('pointermove',e=>{
+ if(drag===-1)return;const l=lAt(e);
+ if(drag>=0){const lo=(drag?cuts[drag-1]:0)+MIN_GAP,hi=(drag<cuts.length-1?cuts[drag+1]:100)-MIN_GAP;cuts[drag]=Math.round(Math.max(lo,Math.min(hi,l)))}
+ else{let dl=Math.round(l-lastX);if(!dl)return;dl=Math.max(MIN_GAP-cuts[0],Math.min(100-MIN_GAP-cuts[cuts.length-1],dl));cuts=cuts.map(v=>v+dl);lastX+=dl}
+ render();
+});
+const endC=()=>{drag=-1;render()};cb.addEventListener('pointerup',endC);cb.addEventListener('pointercancel',endC);
+
+function setLevels(n){levels=Math.max(MIN_LV,Math.min(MAX_LV,n));$('lv').textContent=levels;defCuts();render()}
+$('minus').onclick=()=>setLevels(levels-1);
+$('plus').onclick=()=>setLevels(levels+1);
+$('reset').onclick=()=>{setLevels(5);toast('Cortes reiniciados')};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('lvcard').hidden=mode===0;render()});
+
+const pick=()=>$('file').click();
+$('pick').onclick=pick;$('ph').onclick=pick;$('cpick').onclick=pick;
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
+
+let dl=null;
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}})();
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
+$('save').onclick=async()=>{
+ if(!src){toast('Primero elige una foto');return}
+ const c=document.createElement('canvas');c.width=W;c.height=H;paint(c.getContext('2d'),mode);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+ const name=`Valores_${mode===0?'original-':''}${stamp()}.png`;
+ if(dl){try{await dl.save({filename:name,data:blob});toast('Guardada');return}catch(e){}}
+ $('out').src=URL.createObjectURL(blob);$('sheet').style.display='flex';
+};
+$('close').onclick=()=>{$('sheet').style.display='none';URL.revokeObjectURL($('out').src)};
+$('toCalc').onclick=()=>{if(!src){toast('Primero elige una foto');return}setSrc(1);setTab('C')};
+new ResizeObserver(()=>render()).observe(cb);
+
+/* ===== CALCAR ===== */
+let M=new DOMMatrix(),saved=new DOMMatrix(),locked=false;
+const pts=new Map();let g0=null;
+function applyM(){ov.style.transform=`matrix(${M.a},${M.b},${M.c},${M.d},${M.e},${M.f})`}
+function drawOverlay(){if(!src||!ovDirty)return;ovDirty=false;paint(octx,ovSrc)}
+function fit(){
+ if(!src)return;const vw=innerWidth,vh=innerHeight;
+ const s=Math.min(vw*.9/W,vh*.7/H);
+ M=new DOMMatrix().translate((vw-W*s)/2,(vh-H*s)/2.4).scale(s);applyM();
+}
+function flip(){if(!src)return;const c=M.transformPoint(new DOMPoint(W/2,H/2));
+ M=new DOMMatrix().translate(c.x,c.y).scale(-1,1).translate(-c.x,-c.y).multiply(M);applyM()}
+function setSrc(s){ovSrc=s;ovDirty=true;document.querySelectorAll('.srcsw button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===s));drawOverlay()}
+document.querySelectorAll('.srcsw button').forEach(b=>b.onclick=()=>setSrc(+b.dataset.s));
+$('op').oninput=e=>{ov.style.opacity=e.target.value/100;$('opv').textContent=e.target.value+'%'};
+$('flip').onclick=flip;$('fit').onclick=fit;
+
+// Gestos: 1 dedo mueve, 2 dedos escalan y rotan a la vez
+const tabC=$('tabC');
+function gstate(){const a=[...pts.values()];
+ if(a.length>=2){const[p,q]=a;return{n:2,x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.max(10,Math.hypot(q.x-p.x,q.y-p.y)),r:Math.atan2(q.y-p.y,q.x-p.x)}}
+ return a.length?{n:1,x:a[0].x,y:a[0].y}:null}
+function regrab(){saved=M;g0=gstate()}
+tabC.addEventListener('pointerdown',e=>{
+ if(locked||!src||e.target.closest('#cbar,#unlock'))return;
+ tabC.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});regrab();
+});
+tabC.addEventListener('pointermove',e=>{
+ if(!pts.has(e.pointerId))return;pts.get(e.pointerId).x=e.clientX;pts.get(e.pointerId).y=e.clientY;
+ const g=gstate();if(!g||!g0||g.n!==g0.n)return;
+ if(g.n===1)M=new DOMMatrix().translate(g.x-g0.x,g.y-g0.y).multiply(saved);
+ else M=new DOMMatrix().translate(g.x,g.y).rotate((g.r-g0.r)*180/Math.PI).scale(g.d/g0.d).translate(-g0.x,-g0.y).multiply(saved);
+ applyM();
+});
+const up=e=>{if(!pts.delete(e.pointerId))return;regrab()};
+tabC.addEventListener('pointerup',up);tabC.addEventListener('pointercancel',up);
+// Rueda del ratón (ordenador): escala; con Shift, rota
+tabC.addEventListener('wheel',e=>{if(locked||!src)return;e.preventDefault();
+ const t=new DOMMatrix().translate(e.clientX,e.clientY);
+ const k=e.shiftKey?new DOMMatrix().rotate(e.deltaY>0?3:-3):new DOMMatrix().scale(Math.exp(-e.deltaY*.0015));
+ M=t.multiply(k).multiply(t.inverse()).multiply(M);applyM()},{passive:false});
+
+// Cámara
+let stream=null;
+async function startCam(){
+ if(stream)return;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  cam.srcObject=stream;
+ }catch(e){
+  $('camMsg').hidden=false;
+  $('camMsg').innerHTML=src?'':'No se pudo abrir la cámara.<br>Revisa el permiso de cámara del navegador.';
+  if(src)toast('No se pudo abrir la cámara');
+ }
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;cam.srcObject=null}}
+
+// Pantalla encendida
+let wake=null;
+async function keepAwake(on){
+ try{if(on&&'wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}
+  else if(!on&&wake){await wake.release();wake=null}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tab==='C'){keepAwake(true);startCam()}});
+
+// Bloqueo: oculta todo y congela la imagen; mantener pulsado 🔒 para salir
+function setLocked(on){
+ locked=on;document.body.classList.toggle('locked',on);pts.clear();
+ const de=document.documentElement;
+ try{if(on&&de.requestFullscreen&&!document.fullscreenElement)de.requestFullscreen().catch(()=>{});
+  else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+}
+$('lock').onclick=()=>{if(!src){toast('Primero elige una imagen');return}setLocked(true);toast('Mantén pulsado 🔒 para desbloquear')};
+const ul=$('unlock');let holdT=0;
+ul.addEventListener('pointerdown',e=>{e.preventDefault();ul.classList.add('hold');holdT=setTimeout(()=>{ul.classList.remove('hold');setLocked(false)},800)});
+const cancelHold=()=>{clearTimeout(holdT);ul.classList.remove('hold')};
+ul.addEventListener('pointerup',cancelHold);ul.addEventListener('pointerleave',cancelHold);ul.addEventListener('pointercancel',cancelHold);
+ul.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ===== Pestañas ===== */
+function setTab(t){
+ tab=t;
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+ $('tabC').hidden=t!=='C';$('tabV').hidden=t!=='V';
+ if(t==='C'){startCam();keepAwake(true);ovDirty=true;drawOverlay()}
+ else{stopCam();keepAwake(false)}
+ render();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+addEventListener('resize',()=>{if(!locked&&src&&tab==='C'&&!pts.size){/* mantiene posición */}});
+
+defCuts();computeBands();setTab('C');
+}
+</script>
+</body>
+</html>
