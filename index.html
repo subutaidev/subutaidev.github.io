@@ -22,7 +22,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 
 /* Pestañas */
-#tabs{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#000a;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(300px,calc(100vw - 32px))}
+#tabs{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#000a;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:min(360px,calc(100vw - 32px))}
 #tabs button{min-height:40px;border-radius:10px;background:none;font-weight:600;color:#bbb}
 #tabs button[aria-selected=true]{background:var(--ink);color:#111}
 body.locked #tabs{display:none}
@@ -37,6 +37,10 @@ body.locked #cbar{display:none}
 .oprow{display:flex;align-items:center;gap:12px;font-size:14px;color:#ddd}
 .oprow input{flex:1;accent-color:var(--ink);height:32px}
 .oprow output{width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.srow{display:flex;gap:8px;align-items:center}.srow .srcsw{flex:1}
+#camBtn{width:46px;height:40px;border-radius:11px;background:#ffffff1a;display:grid;place-items:center;color:#bbb}
+#camBtn[aria-pressed=true]{background:#ffffff30;color:#fff}
+#camBtn .off{display:none}#camBtn[aria-pressed=false] .on{display:none}#camBtn[aria-pressed=false] .off{display:block}
 .srcsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:11px;background:#ffffff1a}
 .srcsw button{min-height:34px;border-radius:8px;background:none;font-size:14px;font-weight:500;color:#bbb}
 .srcsw button[aria-pressed=true]{background:#ffffff30;color:#fff}
@@ -76,6 +80,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .acts .wide{grid-column:1/-1}
 
 #toast{position:fixed;z-index:10;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f2f2f0;color:#111;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+body:not(.tc) #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 #sheet{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));z-index:9}
 #sheet img{max-width:100%;max-height:72vh;border-radius:8px;-webkit-touch-callout:default}
 #sheet p{margin:0;color:#ddd;text-align:center;font-size:15px}
@@ -88,6 +93,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
 <nav id="tabs" role="tablist" aria-label="Herramienta">
  <button role="tab" data-t="C" aria-selected="true">Calcar</button>
  <button role="tab" data-t="V" aria-selected="false">Valores</button>
+ <button role="tab" data-t="P" aria-selected="false">Color</button>
 </nav>
 
 <!-- CALCAR -->
@@ -97,9 +103,12 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
  <canvas id="ov"></canvas>
  <button id="unlock" aria-label="Mantén pulsado para desbloquear">🔒<span id="ring"></span></button>
  <div id="cbar">
-  <div class="srcsw" role="group" aria-label="Imagen a calcar">
-   <button data-s="0" aria-pressed="true">Original</button>
-   <button data-s="1" aria-pressed="false">Valores</button>
+  <div class="srow">
+   <div class="srcsw" role="group" aria-label="Imagen a calcar">
+    <button data-s="0" aria-pressed="true">Original</button>
+    <button data-s="1" aria-pressed="false">Valores</button>
+   </div>
+   <button id="camBtn" aria-pressed="true" aria-label="Cámara encendida o apagada"><svg class="on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><svg class="off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><path d="M3 3l18 18"/></svg></button>
   </div>
   <div class="oprow"><span>Opacidad</span><input id="op" type="range" min="5" max="100" value="50"><output id="opv">50%</output></div>
   <div class="cbtns">
@@ -137,8 +146,61 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
  <button id="reset">Reiniciar</button>
  <button class="wide" id="toCalc">Calcar estos valores</button>
 </div>
+<a class="donate" href="#" target="_blank" rel="noopener">♥ Invítame a un café</a>
 </main>
 </section>
+
+<!-- COLOR -->
+<style>
+#tabP main{max-width:720px;margin:0 auto;padding:calc(70px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+#pstage{position:relative;background:#0e0e0e;border-radius:18px;overflow:hidden;min-height:44vh;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#pv{display:block;max-width:100%;max-height:56vh;width:auto;height:auto}
+#pph{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--mute);text-align:center;padding:30px;background:none;width:100%;min-height:44vh;justify-content:center}
+#loupe{position:fixed;z-index:7;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 6px 24px #000a;pointer-events:none;display:none;overflow:hidden;background:#000}
+#loupe canvas{width:100%;height:100%;image-rendering:pixelated}
+#loupe i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border:2px solid #fff;outline:1px solid #000;border-radius:2px}
+#pin{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none;display:none}
+#cur{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center}
+#cur b{display:block;width:72px;height:72px;border-radius:14px;background:#333;border:1px solid #fff2}
+#cinfo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:15px;font-variant-numeric:tabular-nums}
+#cinfo dt{color:var(--mute)}#cinfo dd{margin:0;font-weight:500}
+#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
+#pal button{position:relative;height:64px;border-radius:10px;border:1px solid #fff2;font-size:11px;font-weight:600;display:flex;align-items:flex-end;padding:4px 6px}
+#pal button[aria-current=true]{outline:2px solid #fff;outline-offset:2px}
+#pal .empty{grid-column:1/-1;color:var(--mute);font-size:14px;margin:0}
+.donate{display:block;text-align:center;color:var(--mute);font-size:14px;padding:10px;text-decoration:none}
+.donate:hover{color:var(--ink)}
+</style>
+<section id="tabP" role="tabpanel" aria-label="Color" hidden>
+<main>
+<header><h1>Color</h1><p>Arrastra el dedo sobre la imagen · la lupa muestra dónde estás</p></header>
+<div id="pstage">
+ <button id="pph" type="button"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 8"/></svg><span>Toca aquí o en <b>Elegir foto</b><br>para empezar</span></button>
+ <canvas id="pv" hidden></canvas>
+ <span id="pin"></span>
+</div>
+<section class="card">
+ <div id="cur"><b id="csw"></b>
+  <dl id="cinfo"><dt>HEX</dt><dd id="chex">—</dd><dt>HSV</dt><dd id="chsv">—</dd><dt>RGB</dt><dd id="crgb">—</dd><dt>L*</dt><dd id="cl">—</dd></dl>
+ </div>
+</section>
+<div class="acts">
+ <button class="pri" id="addC">Guardar color</button>
+ <button id="ppick">Elegir foto</button>
+ <button id="delC">Borrar color</button>
+</div>
+<section class="card">
+ <div class="row"><h2>Paleta de esta imagen</h2><span id="pcount" class="hint" style="margin:0"></span></div>
+ <div id="pal"></div>
+</section>
+<div class="acts">
+ <button id="expP">Exportar paleta</button>
+ <button id="clrP">Vaciar paleta</button>
+</div>
+<a class="donate" href="#" target="_blank" rel="noopener">♥ Invítame a un café</a>
+</main>
+</section>
+<div id="loupe"><canvas id="lc" width="15" height="15"></canvas><i></i></div>
 
 <input type="file" id="file" accept="image/*">
 <div id="busy">Espera un momento…</div>
@@ -153,6 +215,13 @@ const view=$('view'),vctx=view.getContext('2d'),cb=$('cuts'),cctx=cb.getContext(
 const ov=$('ov'),octx=ov.getContext('2d'),cam=$('cam');
 let W=0,H=0,src=null,L=null,hist=new Float32Array(101),levels=5,cuts=[],mode=1,bands=null;
 let tab='C',ovSrc=0,ovDirty=true;
+const pv=$('pv'),pctx=pv.getContext('2d',{willReadFrequently:true});
+let imgKey='',pal=[],selIdx=-1,curHex=null;
+
+// Enlace de donaciones: pon aquí tu enlace (Ko-fi, PayPal.me, Buy Me a Coffee…). Vacío = se oculta.
+const DONATE_URL='';
+document.querySelectorAll('.donate').forEach(a=>{if(DONATE_URL)a.href=DONATE_URL;else a.hidden=true});
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2200)}
 
@@ -175,6 +244,9 @@ async function load(file){
   const d=src.data,n=W*H;L=new Uint8Array(n);hist=new Float32Array(101);
   for(let i=0,p=0;i<n;i++,p+=4){const Y=.2126*lin[d[p]]+.7152*lin[d[p+1]]+.0722*lin[d[p+2]];const l=Math.round(lstar(Y));L[i]=l;if(d[p+3]>8)hist[l]++}
   view.width=W;view.height=H;view.hidden=false;$('ph').style.display='none';
+  imgKey=`${file.name||'img'}_${file.size||0}_${file.lastModified||0}`;
+  pv.width=W;pv.height=H;pctx.putImageData(src,0,0);pv.hidden=false;$('pph').style.display='none';
+  $('pin').style.display='none';selIdx=-1;loadPal();
   ov.width=W;ov.height=H;$('camMsg').hidden=true;ovDirty=true;
   render();fit();
  }catch(e){toast('No se pudo abrir la imagen')}
@@ -238,7 +310,7 @@ $('reset').onclick=()=>{setLevels(5);toast('Cortes reiniciados')};
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('lvcard').hidden=mode===0;render()});
 
 const pick=()=>$('file').click();
-$('pick').onclick=pick;$('ph').onclick=pick;$('cpick').onclick=pick;
+$('pick').onclick=pick;$('ph').onclick=pick;$('cpick').onclick=pick;$('ppick').onclick=pick;$('pph').onclick=pick;
 $('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
 
 let dl=null;
@@ -248,10 +320,12 @@ $('save').onclick=async()=>{
  if(!src){toast('Primero elige una foto');return}
  const c=document.createElement('canvas');c.width=W;c.height=H;paint(c.getContext('2d'),mode);
  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
- const name=`Valores_${mode===0?'original-':''}${stamp()}.png`;
+ saveBlob(blob,`Valores_${mode===0?'original-':''}${stamp()}.png`);
+};
+async function saveBlob(blob,name){
  if(dl){try{await dl.save({filename:name,data:blob});toast('Guardada');return}catch(e){}}
  $('out').src=URL.createObjectURL(blob);$('sheet').style.display='flex';
-};
+}
 $('close').onclick=()=>{$('sheet').style.display='none';URL.revokeObjectURL($('out').src)};
 $('toCalc').onclick=()=>{if(!src){toast('Primero elige una foto');return}setSrc(1);setTab('C')};
 new ResizeObserver(()=>render()).observe(cb);
@@ -298,10 +372,18 @@ tabC.addEventListener('wheel',e=>{if(locked||!src)return;e.preventDefault();
  const k=e.shiftKey?new DOMMatrix().rotate(e.deltaY>0?3:-3):new DOMMatrix().scale(Math.exp(-e.deltaY*.0015));
  M=t.multiply(k).multiply(t.inverse()).multiply(M);applyM()},{passive:false});
 
-// Cámara
-let stream=null;
+// Cámara (se puede apagar para ahorrar batería; se recuerda la elección)
+let stream=null,camOn=store.get('calcar-cam',true);
+function setCamOn(on){
+ camOn=on;store.set('calcar-cam',on);$('camBtn').setAttribute('aria-pressed',on);
+ if(on&&tab==='C')startCam();else stopCam();
+ if(!src){$('camMsg').hidden=false}
+ toast(on?'Cámara encendida':'Cámara apagada');
+}
+$('camBtn').onclick=()=>setCamOn(!camOn);
+$('camBtn').setAttribute('aria-pressed',camOn);
 async function startCam(){
- if(stream)return;
+ if(stream||!camOn)return;
  try{
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   cam.srcObject=stream;
@@ -319,7 +401,10 @@ async function keepAwake(on){
  try{if(on&&'wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}
   else if(!on&&wake){await wake.release();wake=null}}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tab==='C'){keepAwake(true);startCam()}});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'){if(tab==='C'){keepAwake(true);startCam()}}
+ else stopCam(); // app en segundo plano: cámara fuera
+});
 
 // Bloqueo: oculta todo y congela la imagen; mantener pulsado 🔒 para salir
 function setLocked(on){
@@ -335,11 +420,78 @@ const cancelHold=()=>{clearTimeout(holdT);ul.classList.remove('hold')};
 ul.addEventListener('pointerup',cancelHold);ul.addEventListener('pointerleave',cancelHold);ul.addEventListener('pointercancel',cancelHold);
 ul.addEventListener('contextmenu',e=>e.preventDefault());
 
+/* ===== COLOR ===== */
+const hex2=n=>n.toString(16).padStart(2,'0');
+const toHex=(r,g,b)=>'#'+hex2(r)+hex2(g)+hex2(b);
+const fromHex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+ if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
+ return[Math.round(h),Math.round(mx?d/mx*100:0),Math.round(mx*100)]}
+const lOf=(r,g,b)=>Math.round(lstar(.2126*lin[r]+.7152*lin[g]+.0722*lin[b]));
+function showColor(h){
+ curHex=h;const[r,g,b]=fromHex(h),[H_,S_,V_]=hsv(r,g,b);
+ $('csw').style.background=h;$('chex').textContent=h.toUpperCase();
+ $('chsv').textContent=`${H_}°  ${S_}%  ${V_}%`;$('crgb').textContent=`${r}  ${g}  ${b}`;$('cl').textContent=lOf(r,g,b);
+}
+// Lupa: 15×15 píxeles ampliados, por encima del dedo para que se vea
+const loupe=$('loupe'),lc=$('lc'),lctx=lc.getContext('2d'),pin=$('pin'),pst=$('pstage');
+function pickAt(e){
+ const r=pv.getBoundingClientRect();
+ const x=Math.max(0,Math.min(W-1,Math.floor((e.clientX-r.left)/r.width*W)));
+ const y=Math.max(0,Math.min(H-1,Math.floor((e.clientY-r.top)/r.height*H)));
+ const p=src.data,i=(y*W+x)*4;showColor(toHex(p[i],p[i+1],p[i+2]));
+ lctx.fillStyle='#000';lctx.fillRect(0,0,15,15);
+ const sx=Math.max(0,x-7),sy=Math.max(0,y-7),ex=Math.min(W,x+8),ey=Math.min(H,y+8);
+ lctx.drawImage(pv,sx,sy,ex-sx,ey-sy,sx-(x-7),sy-(y-7),ex-sx,ey-sy);
+ const sz=132,up=e.clientY-sz-60;
+ loupe.style.left=Math.max(8,Math.min(innerWidth-sz-8,e.clientX-sz/2))+'px';
+ loupe.style.top=(up>8?up:e.clientY+60)+'px';loupe.style.display='block';
+ const sr=pst.getBoundingClientRect();
+ pin.style.left=(r.left-sr.left+(x+.5)/W*r.width)+'px';pin.style.top=(r.top-sr.top+(y+.5)/H*r.height)+'px';pin.style.display='block';
+ selIdx=-1;drawPal();
+}
+let picking=false;
+pst.addEventListener('pointerdown',e=>{if(!src||e.target.closest('#pph'))return;picking=true;pst.setPointerCapture(e.pointerId);pickAt(e)});
+pst.addEventListener('pointermove',e=>{if(picking)pickAt(e)});
+const endP=()=>{picking=false;loupe.style.display='none'};
+pst.addEventListener('pointerup',endP);pst.addEventListener('pointercancel',endP);
+
+// Paleta por imagen, guardada en el dispositivo
+function loadPal(){pal=store.get('calcar-pal-'+imgKey,[]);drawPal()}
+function savePal(){store.set('calcar-pal-'+imgKey,pal)}
+function drawPal(){
+ $('pal').innerHTML=pal.length?pal.map((h,i)=>{const[r,g,b]=fromHex(h);return `<button data-i="${i}" aria-current="${i===selIdx}" style="background:${h};color:${lOf(r,g,b)>55?'#111':'#eee'}">${h.toUpperCase()}</button>`}).join('')
+  :'<p class="empty">Aún no hay colores. Elige uno en la imagen y toca <b>Guardar color</b>.</p>';
+ $('pcount').textContent=pal.length?pal.length+(pal.length>1?' colores':' color'):'';
+}
+$('pal').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;selIdx=+b.dataset.i;showColor(pal[selIdx]);pin.style.display='none';drawPal()};
+$('addC').onclick=()=>{
+ if(!src){toast('Primero elige una foto');return}if(!curHex){toast('Toca la imagen para elegir un color');return}
+ if(pal.includes(curHex)){toast('Ese color ya está en la paleta');return}
+ pal.push(curHex);savePal();selIdx=pal.length-1;drawPal();toast('Color guardado');
+};
+$('delC').onclick=()=>{if(selIdx<0){toast('Toca un color de la paleta para borrarlo');return}pal.splice(selIdx,1);selIdx=-1;savePal();drawPal();toast('Color borrado')};
+let clrArm=0;
+$('clrP').onclick=()=>{if(!pal.length)return;
+ if(!clrArm){clrArm=setTimeout(()=>{clrArm=0;$('clrP').textContent='Vaciar paleta'},3000);$('clrP').textContent='¿Seguro? Toca otra vez';return}
+ clearTimeout(clrArm);clrArm=0;$('clrP').textContent='Vaciar paleta';pal=[];selIdx=-1;savePal();drawPal();toast('Paleta vaciada')};
+// Exportar como tira de muestras con HEX, HSV y L*
+$('expP').onclick=async()=>{
+ if(!pal.length){toast('La paleta está vacía');return}
+ const cw=220,sh=220,th=120,c=document.createElement('canvas');c.width=cw*pal.length;c.height=sh+th;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+ pal.forEach((h,i)=>{const[r,g,b]=fromHex(h),[H_,S_,V_]=hsv(r,g,b);
+  x.fillStyle=h;x.fillRect(i*cw,0,cw,sh);x.fillStyle='#111';x.font='600 26px Inter,sans-serif';x.fillText(h.toUpperCase(),i*cw+16,sh+40);
+  x.font='20px Inter,sans-serif';x.fillStyle='#444';x.fillText(`HSV ${H_}° ${S_}% ${V_}%`,i*cw+16,sh+74);x.fillText(`L* ${lOf(r,g,b)}`,i*cw+16,sh+102)});
+ saveBlob(await new Promise(r=>c.toBlob(r,'image/png')),`Paleta_${stamp()}.png`);
+};
+drawPal();
+
 /* ===== Pestañas ===== */
 function setTab(t){
  tab=t;
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
- $('tabC').hidden=t!=='C';$('tabV').hidden=t!=='V';
+ $('tabC').hidden=t!=='C';$('tabV').hidden=t!=='V';$('tabP').hidden=t!=='P';document.body.classList.toggle('tc',t==='C');
  if(t==='C'){startCam();keepAwake(true);ovDirty=true;drawOverlay()}
  else{stopCam();keepAwake(false)}
  render();
