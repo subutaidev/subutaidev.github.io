@@ -91,8 +91,8 @@ body:not(.tc) #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 <body>
 
 <nav id="tabs" role="tablist" aria-label="Herramienta">
- <button role="tab" data-t="C" aria-selected="true">Calcar</button>
- <button role="tab" data-t="V" aria-selected="false">Valores</button>
+ <button role="tab" data-t="C" aria-selected="false">Calcar</button>
+ <button role="tab" data-t="V" aria-selected="true">Valores</button>
  <button role="tab" data-t="P" aria-selected="false">Color</button>
 </nav>
 
@@ -219,7 +219,7 @@ const pv=$('pv'),pctx=pv.getContext('2d',{willReadFrequently:true});
 let imgKey='',pal=[],selIdx=-1,curHex=null;
 
 // Enlace de donaciones: pon aquí tu enlace (Ko-fi, PayPal.me, Buy Me a Coffee…). Vacío = se oculta.
-const DONATE_URL='';
+const DONATE_URL='https://ko-fi.com/subutaidev';
 document.querySelectorAll('.donate').forEach(a=>{if(DONATE_URL)a.href=DONATE_URL;else a.hidden=true});
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -372,10 +372,10 @@ tabC.addEventListener('wheel',e=>{if(locked||!src)return;e.preventDefault();
  const k=e.shiftKey?new DOMMatrix().rotate(e.deltaY>0?3:-3):new DOMMatrix().scale(Math.exp(-e.deltaY*.0015));
  M=t.multiply(k).multiply(t.inverse()).multiply(M);applyM()},{passive:false});
 
-// Cámara (se puede apagar para ahorrar batería; se recuerda la elección)
-let stream=null,camOn=store.get('calcar-cam',true);
+// Cámara: empieza siempre apagada para ahorrar batería
+let stream=null,camOn=false;
 function setCamOn(on){
- camOn=on;store.set('calcar-cam',on);$('camBtn').setAttribute('aria-pressed',on);
+ camOn=on;$('camBtn').setAttribute('aria-pressed',on);
  if(on&&tab==='C')startCam();else stopCam();
  if(!src){$('camMsg').hidden=false}
  toast(on?'Cámara encendida':'Cámara apagada');
@@ -499,7 +499,7 @@ function setTab(t){
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 addEventListener('resize',()=>{if(!locked&&src&&tab==='C'&&!pts.size){/* mantiene posición */}});
 
-defCuts();computeBands();setTab('C');
+defCuts();computeBands();setTab('V');
 }
 </script>
 </body>
